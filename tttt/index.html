@@ -81,6 +81,7 @@
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
         text-align: center;
         transition: 0.3s;
+        cursor: pointer;
       }
       .card:hover {
         transform: translateY(-5px);
@@ -112,7 +113,8 @@
         font-weight: 600;
       }
       form input,
-      form select {
+      form select,
+      form textarea {
         width: 100%;
         padding: 10px;
         margin-top: 5px;
@@ -159,6 +161,22 @@
         cursor: pointer;
         font-size: 18px;
         margin: 0 5px;
+      }
+      .status {
+        padding: 5px 10px;
+        border-radius: 5px;
+        color: #fff;
+        font-weight: 600;
+      }
+      .status.present {
+        background: #2ecc71;
+      }
+      .status.absent {
+        background: #e74c3c;
+      }
+      .status.attente {
+        background: #f1c40f;
+        color: #000;
       }
       footer {
         text-align: center;
@@ -213,6 +231,7 @@
       <button class="active" onclick="showSection('dashboard',this)">
         🏠 Tableau de Bord
       </button>
+      <button onclick="showSection('eleves',this)">👩‍🎓 Élèves</button>
       <button onclick="showSection('absences',this)">📋 Absences</button>
       <button onclick="showSection('notes',this)">🧮 Notes</button>
       <button onclick="showSection('paiements',this)">💰 Paiements</button>
@@ -226,23 +245,61 @@
 
       <section id="dashboard" class="active">
         <div class="dashboard">
-          <div class="card">
+          <div class="card" onclick="openSectionFromDashboard('eleves')">
+            <h3>Élèves</h3>
+            <p id="countEleves">0 inscrits</p>
+          </div>
+          <div class="card" onclick="openSectionFromDashboard('absences')">
             <h3>Absences</h3>
             <p id="countAbs">0 enregistrées</p>
           </div>
-          <div class="card">
+          <div class="card" onclick="openSectionFromDashboard('notes')">
             <h3>Notes</h3>
             <p id="countNotes">0 enregistrées</p>
           </div>
-          <div class="card">
+          <div class="card" onclick="openSectionFromDashboard('paiements')">
             <h3>Paiements</h3>
             <p id="countPay">0 enregistrés</p>
           </div>
+        </div>
+        <div class="dashboard">
           <div class="card">
-            <h3>Emplois du Temps</h3>
-            <p id="countEmp">0 créés</p>
+            <h3>Taux d’absences</h3>
+            <p id="tauxAbs">0%</p>
+          </div>
+          <div class="card">
+            <h3>Moyenne générale</h3>
+            <p id="moyenneGen">0.0 / 20</p>
+          </div>
+          <div class="card">
+            <h3>Paiements en attente</h3>
+            <p id="payAttente">0</p>
           </div>
         </div>
+      </section>
+
+      <section id="eleves">
+        <form id="eleveForm">
+          <h3>Nouvel Élève</h3>
+          <label>Nom complet</label>
+          <input type="text" id="nomEleve" required />
+          <label>Classe</label>
+          <input type="text" id="classeEleve" required />
+          <label>Contact Parent</label>
+          <input type="text" id="contactEleve" required />
+          <button type="submit">Ajouter</button>
+        </form>
+        <table id="eleveTable">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Classe</th>
+              <th>Contact</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
       </section>
 
       <section id="absences">
@@ -254,6 +311,14 @@
           <input type="date" id="dateAbs" required />
           <label>Matière</label>
           <input type="text" id="matiereAbs" required />
+          <label>Motif</label>
+          <textarea id="motifAbs" rows="2"></textarea>
+          <label>Statut</label>
+          <select id="statutAbs">
+            <option value="Absent">Absent</option>
+            <option value="Présent">Présent</option>
+            <option value="En attente">En attente</option>
+          </select>
           <button type="submit">Enregistrer</button>
         </form>
         <table id="absenceTable">
@@ -262,6 +327,8 @@
               <th>Élève</th>
               <th>Date</th>
               <th>Matière</th>
+              <th>Motif</th>
+              <th>Statut</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -349,7 +416,7 @@
     </main>
 
     <footer>
-      <p>© 2025 Application de Gestion Scolaire - Interface Éditable</p>
+      <p>© 2025 Application de Gestion Scolaire - Version enrichie</p>
     </footer>
 
     <script>
@@ -366,7 +433,24 @@
           .replace(/[^a-zA-ZÀ-ÿ ]/g, "")
           .trim();
       }
+      function openSectionFromDashboard(sectionId) {
+        document
+          .querySelectorAll("section")
+          .forEach((s) => s.classList.remove("active"));
+        document.getElementById(sectionId).classList.add("active");
+        document
+          .querySelectorAll("aside button")
+          .forEach((b) => b.classList.remove("active"));
+        document
+          .querySelector(`aside button[onclick*="${sectionId}"]`)
+          .classList.add("active");
+        document.getElementById("sectionTitle").textContent =
+          sectionId.charAt(0).toUpperCase() + sectionId.slice(1);
+      }
       function updateCounts() {
+        document.getElementById("countEleves").textContent =
+          document.querySelectorAll("#eleveTable tbody tr").length +
+          " inscrits";
         document.getElementById("countAbs").textContent =
           document.querySelectorAll("#absenceTable tbody tr").length +
           " enregistrées";
@@ -376,15 +460,42 @@
         document.getElementById("countPay").textContent =
           document.querySelectorAll("#paiementTable tbody tr").length +
           " enregistrés";
-        document.getElementById("countEmp").textContent =
-          document.querySelectorAll("#emploiTable tbody tr").length + " créés";
+        const absents = document.querySelectorAll(
+          "#absenceTable tbody tr .status.absent"
+        ).length;
+        const total = document.querySelectorAll(
+          "#absenceTable tbody tr"
+        ).length;
+        document.getElementById("tauxAbs").textContent = total
+          ? Math.round((absents / total) * 100) + "%"
+          : "0%";
+        let notes = document.querySelectorAll(
+          "#noteTable tbody tr td:nth-child(3)"
+        );
+        let somme = 0;
+        notes.forEach((n) => (somme += parseFloat(n.textContent || 0)));
+        document.getElementById("moyenneGen").textContent = notes.length
+          ? (somme / notes.length).toFixed(2) + " / 20"
+          : "0.0 / 20";
+        const attente = document.querySelectorAll(
+          "#paiementTable tbody tr td:nth-child(3)"
+        );
+        let enAttente = 0;
+        attente.forEach((s) => {
+          if (s.textContent === "En attente") enAttente++;
+        });
+        document.getElementById("payAttente").textContent = enAttente;
       }
       function addRow(tableId, values) {
         const tbody = document.querySelector(`#${tableId} tbody`);
         const row = document.createElement("tr");
-        values.forEach((v) => {
+        values.forEach((v, i) => {
           const td = document.createElement("td");
-          td.textContent = v;
+          if (tableId === "absenceTable" && i === 4) {
+            td.innerHTML = `<span class="status ${v.toLowerCase()}">${v}</span>`;
+          } else {
+            td.textContent = v;
+          }
           row.appendChild(td);
         });
         const tdAction = document.createElement("td");
@@ -407,6 +518,7 @@
       function editRow(row, tableId) {
         const cells = row.querySelectorAll("td");
         for (let i = 0; i < cells.length - 1; i++) {
+          if (cells[i].querySelector("span")) continue;
           const oldValue = cells[i].textContent;
           const input = document.createElement("input");
           input.value = oldValue;
@@ -421,7 +533,9 @@
         saveBtn.className = "action-btn";
         saveBtn.onclick = () => {
           for (let i = 0; i < cells.length - 1; i++) {
-            cells[i].textContent = cells[i].querySelector("input").value;
+            if (cells[i].querySelector("input")) {
+              cells[i].textContent = cells[i].querySelector("input").value;
+            }
           }
           actionCell.innerHTML = "";
           const editBtn = document.createElement("button");
@@ -436,15 +550,27 @@
             updateCounts();
           };
           actionCell.append(editBtn, delBtn);
+          updateCounts();
         };
         actionCell.appendChild(saveBtn);
       }
+      document.getElementById("eleveForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        addRow("eleveTable", [
+          nomEleve.value,
+          classeEleve.value,
+          contactEleve.value,
+        ]);
+        e.target.reset();
+      });
       document.getElementById("absenceForm").addEventListener("submit", (e) => {
         e.preventDefault();
         addRow("absenceTable", [
           eleveAbs.value,
           dateAbs.value,
           matiereAbs.value,
+          motifAbs.value,
+          statutAbs.value,
         ]);
         e.target.reset();
       });
